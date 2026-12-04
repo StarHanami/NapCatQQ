@@ -1,5 +1,8 @@
+import { nativeDiagnosticText, writeNativeDiagnostic } from './diagnostic-trace';
+
 export class NodeIGlobalAdapter {
-  onLog (..._args: unknown[]) {
+  onLog (...args: unknown[]) {
+    writeNativeDiagnostic('ntqq.native', 'log', { text: nativeDiagnosticText(args) });
   }
 
   onGetSrvCalTime (..._args: unknown[]) {

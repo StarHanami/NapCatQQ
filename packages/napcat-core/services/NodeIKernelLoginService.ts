@@ -15,6 +15,8 @@ export interface PasswordLoginRetType {
   result: string,
   loginErrorInfo: {
     step: number;
+    errType?: number;
+    errCode?: number;
     errMsg: string;
     proofWaterUrl: string;
     newDevicePullQrCodeSig: string;
@@ -51,6 +53,8 @@ export interface QuickLoginResult {
   result: string;
   loginErrorInfo: {
     step: number,
+    errType?: number,
+    errCode?: number,
     errMsg: string,
     proofWaterUrl: string,
     newDevicePullQrCodeSig: string,

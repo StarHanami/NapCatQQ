@@ -1,4 +1,5 @@
 import { NapCatPathWrapper } from 'napcat-common/src/path';
+import { writeNativeRuntimeEvent } from 'napcat-core/adapters/diagnostic-trace';
 import { InitWebUi, WebUiConfig, webUiRuntimePort } from 'napcat-webui-backend/index';
 import { NapCatAdapterManager } from 'napcat-adapter';
 import { NativePacketHandler } from 'napcat-core/packet/handler/client';
@@ -152,7 +153,7 @@ export async function NCoreInitFramework (
       registerWebUiLoginCallbacks(loginService, loginContext, logger);
       // 获取历史登录列表供 WebUI 使用
       loginService.getLoginList().then((res) => {
-        const list = res.LocalLoginInfoList.filter((item) => item.isQuickLogin);
+        const list = res.LocalLoginInfoList.filter((item) => item && ['string', 'number', 'bigint'].includes(typeof item.uin));
         WebUiDataRuntime.setQQQuickLoginList(list.map((item) => item.uin.toString()));
         WebUiDataRuntime.setQQNewLoginList(list);
       }).catch(e => logger.logError('[NapCat] [Framework] 获取登录列表失败:', e));
@@ -285,6 +286,10 @@ function registerWebUiLoginCallbacks (
       }
       logger.log('[NapCat] [Framework] 正在快速登录', uin);
       loginService.quickLoginWithUin(uin).then(res => {
+        writeNativeRuntimeEvent('quick-login-result', {
+          result: String(res.result), errType: res.loginErrorInfo?.errType,
+          errCode: res.loginErrorInfo?.errCode, errMsg: res.loginErrorInfo?.errMsg,
+        });
         const success = res.result === '0' && !res.loginErrorInfo?.errMsg;
         if (!success) {
           const errMsg = res.loginErrorInfo?.errMsg || `快速登录失败，错误码: ${res.result}`;

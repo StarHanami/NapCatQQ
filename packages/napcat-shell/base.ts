@@ -2,6 +2,7 @@ import type { SelfInfo } from 'napcat-core/index';
 
 import { NodeIKernelLoginListener, NodeIKernelSessionListener } from 'napcat-core/listeners';
 import { NodeIDependsAdapter, NodeIDispatcherAdapter, NodeIGlobalAdapter } from 'napcat-core/adapters';
+import { writeNativeRuntimeEvent } from 'napcat-core/adapters/diagnostic-trace';
 import { NapCatPathWrapper } from 'napcat-common/src/path';
 import {
   genSessionConfig,
@@ -260,6 +261,10 @@ async function handleLoginInner (context: { isLogined: boolean; loginFlowInitial
       if (uin) {
         logger.log('正在快速登录 ', uin);
         loginService.quickLoginWithUin(uin).then(res => {
+        writeNativeRuntimeEvent('quick-login-result', {
+          result: String(res.result), errType: res.loginErrorInfo?.errType,
+          errCode: res.loginErrorInfo?.errCode, errMsg: res.loginErrorInfo?.errMsg,
+        });
           const quickLoginSuccess = res.result === '0' && !res.loginErrorInfo?.errMsg;
           if (!quickLoginSuccess) {
             const errMsg = res.loginErrorInfo?.errMsg || `快速登录失败，错误码: ${res.result}`;
@@ -543,7 +548,7 @@ async function handleLoginInner (context: { isLogined: boolean; loginFlowInitial
 
   loginService.getLoginList().then((res) => {
     // 遍历 res.LocalLoginInfoList[x].isQuickLogin是否可以 res.LocalLoginInfoList[x].uin 转为string 加入string[] 最后遍历完成调用WebUiDataRuntime.setQQQuickLoginList
-    const list = res.LocalLoginInfoList.filter((item) => item.isQuickLogin);
+    const list = res.LocalLoginInfoList.filter((item) => item && ['string', 'number', 'bigint'].includes(typeof item.uin));
     WebUiDataRuntime.setQQQuickLoginList(list.map((item) => item.uin.toString()));
     WebUiDataRuntime.setQQNewLoginList(list);
   });

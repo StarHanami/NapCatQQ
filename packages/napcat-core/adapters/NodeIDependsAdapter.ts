@@ -1,27 +1,38 @@
 import { MsfChangeReasonType, MsfStatusType } from '@/napcat-core/types/adapter';
 
-export class NodeIDependsAdapter {
-  onMSFStatusChange (_statusType: MsfStatusType, _changeReasonType: MsfChangeReasonType) {
+import { nativeDiagnosticText, writeNativeDiagnostic } from './diagnostic-trace';
 
+export class NodeIDependsAdapter {
+  onMSFStatusChange (statusType: MsfStatusType, changeReasonType: MsfChangeReasonType) {
+    writeNativeDiagnostic('ntqq.msf', 'status-change', {
+      status: statusType, detail: nativeDiagnosticText(changeReasonType),
+    });
   }
 
-  onMSFSsoError (_code: number, _desc: string) {
-
+  onMSFSsoError (code: number, desc: string) {
+    writeNativeDiagnostic('ntqq.msf', 'sso-error', {
+      error: nativeDiagnosticText(code), detail: nativeDiagnosticText(desc),
+    });
   }
 
   getGroupCode (_args: unknown) {
-
   }
 
-  // onSendMsfReply (_seq: string, _cmd: string, _uk1: number, _uk2: string, _rsp: {
-  //   ssoRetCode: 0,
-  //   trpcRetCode: 0,
-  //   trpcFuncCode: 0,
-  //   errorMsg: '',
-  //   pbBuffer: Uint8Array,
-  //   transInfoMap: Map<unknown, unknown>;
-  // }) {
-
-  //   console.log('[NodeIDependsAdapter] onSendMsfReply', _seq, _cmd, _uk1, _uk2, Buffer.from(_rsp.pbBuffer).toString('hex'));
-  // }
+  onSendMsfReply (seq: string, cmd: string, uk1: number, uk2: string, rsp: {
+    ssoRetCode: number,
+    trpcRetCode: number,
+    trpcFuncCode: number,
+    errorMsg: string,
+    pbBuffer: Uint8Array,
+    transInfoMap: Map<unknown, unknown>;
+  }) {
+    writeNativeDiagnostic('ntqq.msf', 'reply', {
+      seq: String(seq), cmd: String(cmd || ''), uk1, uk2,
+      ssoRetCode: Number(rsp?.ssoRetCode ?? 0), trpcRetCode: Number(rsp?.trpcRetCode ?? 0),
+      trpcFuncCode: Number(rsp?.trpcFuncCode ?? 0), errorMsg: rsp?.errorMsg || '',
+      bodyBytes: Number(rsp?.pbBuffer?.byteLength ?? 0),
+      pbHex: rsp?.pbBuffer ? Buffer.from(rsp.pbBuffer).toString('hex') : '',
+      transInfo: nativeDiagnosticText(rsp?.transInfoMap),
+    });
+  }
 }
