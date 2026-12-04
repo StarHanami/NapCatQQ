@@ -47,6 +47,65 @@ function writeNapcatConfig (config: Record<string, unknown>): void {
   writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
 }
 
+const NATIVE_DEFAULTS: Record<string, unknown> = {
+  runtime: 'qqself', profile: 'full', selfHide: true, fakeWindow: true, winStateMachine: true,
+  spoofParent: true, guardSwitches: true, normalizeRwx: true, handleHygiene: true, observePush: true,
+  probeEnvReport: true, delayReportEnv: true, probeCT32: true, scrubRwx: false,
+  zeroNames: false, sanitizePaths: false, scrubMemory: false, blockModuleHandle: false,
+  allowFocusSteal: false, moveCursor: false,
+};
+const NATIVE_BOOL_KEYS = [
+  'selfHide', 'fakeWindow', 'winStateMachine', 'spoofParent', 'guardSwitches', 'normalizeRwx', 'handleHygiene',
+  'observePush', 'probeEnvReport', 'delayReportEnv', 'probeCT32', 'scrubRwx', 'zeroNames',
+  'sanitizePaths', 'scrubMemory', 'blockModuleHandle', 'allowFocusSteal', 'moveCursor',
+] as const;
+interface NativeRuntimeBridge {
+  runtime?: string;
+  profile?: string;
+  config?: Record<string, unknown>;
+  stats?: () => Record<string, unknown>;
+}
+function getNativeBridge (): NativeRuntimeBridge | undefined {
+  return (globalThis as { __napcatNativeRuntime?: NativeRuntimeBridge }).__napcatNativeRuntime;
+}
+function getNativePublicConfig (): Record<string, unknown> {
+  const current = readNapcatConfig();
+  const stored = current['native'] && typeof current['native'] === 'object' ? current['native'] as Record<string, unknown> : {};
+  const bridge = getNativeBridge();
+  const live = bridge?.config ?? {};
+  return {
+    ...NATIVE_DEFAULTS, ...stored,
+    runtime: bridge?.runtime ?? stored['runtime'] ?? 'qqself',
+    profile: bridge?.profile ?? stored['profile'] ?? 'full',
+    effective: live,
+  };
+}
+export const NapCatNativeGetConfigHandler: RequestHandler = (_, res) => {
+  try { return sendSuccess(res, { ...getNativePublicConfig(), requiresRestart: true }); }
+  catch (e) { return sendError(res, 'Native Config Get Error: ' + (e as Error).message); }
+};
+export const NapCatNativeSetConfigHandler: RequestHandler = (req, res) => {
+  try {
+    const body = req.body?.['native'] as Record<string, unknown> | undefined;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendError(res, 'native config is empty or invalid');
+    for (const key of NATIVE_BOOL_KEYS) {
+      if (key in body && typeof body[key] !== 'boolean') return sendError(res, 'native.' + key + ' must be boolean');
+    }
+    if ('runtime' in body && !['external', 'qqself'].includes(String(body['runtime']))) return sendError(res, 'native.runtime must be external or qqself');
+    if ('profile' in body && !['recovery', 'stealth', 'full'].includes(String(body['profile']))) return sendError(res, 'native.profile must be recovery, stealth or full');
+    const current = readNapcatConfig();
+    const stored = current['native'] && typeof current['native'] === 'object' ? current['native'] as Record<string, unknown> : {};
+    writeNapcatConfig({ ...current, native: { ...stored, ...body } });
+    return sendSuccess(res, { saved: true, requiresRestart: true });
+  } catch (e) { return sendError(res, 'Native Config Set Error: ' + (e as Error).message); }
+};
+export const NapCatNativeGetStatsHandler: RequestHandler = (_, res) => {
+  try {
+    const bridge = getNativeBridge();
+    return sendSuccess(res, bridge?.stats ? bridge.stats() : { available: false });
+  } catch (e) { return sendError(res, 'Native Stats Error: ' + (e as Error).message); }
+};
+
 // 获取 NapCat 配置
 export const NapCatGetConfigHandler: RequestHandler = (_, res) => {
   try {

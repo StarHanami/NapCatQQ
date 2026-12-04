@@ -48,6 +48,11 @@ interface WorkerMessage {
 }
 
 const logger = new LogWrapper(pathWrapper.logsPath);
+function traceShell (stage: string, details: Record<string, unknown> = {}): void {
+  if (process.env['NAPCAT_QQSELF_DIAGNOSTICS'] !== '1') return;
+  const runtime = (globalThis as { __napcatNativeRuntime?: { append?: (text: string) => void } }).__napcatNativeRuntime;
+  runtime?.append?.(JSON.stringify({ event: 'napcat-trace', stage, ...details }) + '\n');
+}
 if (!ENV.isWorkerProcess && !ENV.isMultiProcessDisabled) {
   logger.setFileLogEnabled(false);
 }
@@ -75,6 +80,8 @@ function getProcessTypeName (): string {
  * 获取 Worker 脚本路径
  */
 function getWorkerScriptPath (): string {
+  const qqSelfBootstrap = process.env['NAPCAT_LOAD_PATH'] || path.join(__dirname, 'qqself-bootstrap.cjs');
+  if (process.env['NAPCAT_RUNTIME'] === 'qqself' && qqSelfBootstrap) return qqSelfBootstrap;
   return __filename.endsWith('.mjs')
     ? path.join(__dirname, 'napcat.mjs')
     : path.join(__dirname, 'napcat.js');
@@ -340,7 +347,9 @@ async function startMasterProcess (): Promise<void> {
   }
 
   // 启动 Worker 进程
+  traceShell('master-start-worker-start', { script: getWorkerScriptPath() });
   await startWorker();
+  traceShell('master-start-worker-spawned');
 
   // 优雅关闭处理
   const shutdown = () => {
@@ -415,34 +424,46 @@ async function startWorkerProcess (): Promise<void> {
   });
 
   // 启动 NapCat 核心
+  traceShell('worker-core-init-start');
   await NCoreInitShell();
+  traceShell('worker-core-init-done');
 }
 
 /**
  * 主入口
  */
 async function main (): Promise<void> {
+  traceShell('main-start', { worker: ENV.isWorkerProcess, multiProcessDisabled: ENV.isMultiProcessDisabled });
   // 单进程模式：直接启动核心
   if (ENV.isMultiProcessDisabled) {
+    traceShell('single-core-init-start');
     await NCoreInitShell();
+    traceShell('single-core-init-done');
     return;
   }
 
   // 多进程模式：初始化进程管理器
+  traceShell('main-process-manager-start');
   const result = await createProcessManager();
   processManager = result.manager;
   isElectron = result.isElectron;
+  traceShell('main-process-manager-created', { isElectron });
 
   // 根据进程类型启动
   if (ENV.isWorkerProcess) {
+    traceShell('main-worker-process-start');
     await startWorkerProcess();
+    traceShell('main-worker-process-done');
   } else {
+    traceShell('main-master-process-start');
     await startMasterProcess();
+    traceShell('main-master-process-done');
   }
 }
 
 // 启动应用
 main().catch((e: Error) => {
+  traceShell('main-error', { message: e.message });
   logger.logError('[NapCat] [Process] 启动失败:', e);
   process.exit(1);
 });

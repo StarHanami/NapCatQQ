@@ -57,6 +57,7 @@ export default function QQLoginPage () {
   const qrcodeRef = useRef<string>('');
   const qrcodeRequestVersionRef = useRef(0);
   const isRefreshingQRCodeRef = useRef(false);
+  const loginCompletedRef = useRef(false);
   const [loginError, setLoginError] = useState<string>('');
   const lastErrorRef = useRef<string>('');
   const [qqList, setQQList] = useState<LoginListItem[]>([]);
@@ -213,9 +214,25 @@ export default function QQLoginPage () {
       }
 
       if (data.isLogin) {
+        if (loginCompletedRef.current) return;
+        loginCompletedRef.current = true;
+        qrcodeRequestVersionRef.current += 1;
+        isRefreshingQRCodeRef.current = false;
+        qrcodeRef.current = '';
+        setQrcode('');
+        setIsRefreshingQRCode(false);
+        setIsRecoveringLoginService(false);
+        setLoginPhase('ready');
+        setIsLoading(false);
         toast.success('QQ登录成功');
         navigate('/', { replace: true });
       } else {
+        loginCompletedRef.current = false;
+        if (data.qrcodeurl) {
+          isRefreshingQRCodeRef.current = false;
+          setIsRefreshingQRCode(false);
+          setIsRecoveringLoginService(false);
+        }
         // 刷新二维码是一个需要等待结果的操作。忽略在它开始前发出的
         // 轮询响应，避免旧 URL 在刷新完成后覆盖刚拿到的新二维码。
         if (requestVersion === qrcodeRequestVersionRef.current && !isRefreshingQRCodeRef.current) {

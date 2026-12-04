@@ -177,10 +177,17 @@ class NodeProcessManager implements IProcessManager {
 /**
  * 检测运行环境并创建对应的进程管理器
  */
+function traceProcessApi (stage: string, details: Record<string, unknown> = {}): void {
+  if (process.env['NAPCAT_QQSELF_DIAGNOSTICS'] !== '1') return;
+  const runtime = (globalThis as { __napcatNativeRuntime?: { append?: (text: string) => void } }).__napcatNativeRuntime;
+  runtime?.append?.(JSON.stringify({ event: 'napcat-trace', stage, ...details }) + '\n');
+}
+
 export async function createProcessManager (): Promise<{
   manager: IProcessManager;
   isElectron: boolean;
 }> {
+  traceProcessApi('process-manager-start', { electronVersion: process.versions['electron'] ?? null, forceNode: process.env['NAPCAT_FORCE_NODE_PROCESS'] ?? null });
   // Electron 的 Node 模式仍保留 versions.electron，但没有 utilityProcess API。
   const isElectron = process.env['NAPCAT_FORCE_NODE_PROCESS'] !== '1' &&
     process.env['ELECTRON_RUN_AS_NODE'] === undefined &&
@@ -188,9 +195,14 @@ export async function createProcessManager (): Promise<{
 
   if (isElectron) {
     // @ts-ignore - electron 运行时存在但类型声明可能缺失
+    traceProcessApi('process-manager-electron-import-start');
+    // @ts-ignore - electron 运行时存在但类型声明可能缺失
     const electron = await import('electron');
+    traceProcessApi('process-manager-electron-imported', { hasApp: Boolean(electron.app), ready: electron.app?.isReady?.() ?? null });
     if (electron.app && !electron.app.isReady()) {
+      traceProcessApi('process-manager-when-ready-start');
       await electron.app.whenReady();
+      traceProcessApi('process-manager-when-ready-done');
     }
     return {
       manager: new ElectronProcessManager(electron.utilityProcess),

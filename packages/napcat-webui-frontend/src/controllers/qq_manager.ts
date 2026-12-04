@@ -47,7 +47,7 @@ export default class QQManager {
   }
 
   public static async refreshQRCode () {
-    const data = await serverRequest.post<ServerResponse<{ qrcodeurl: string; restarting?: boolean; }>>('/QQLogin/RefreshQRcode');
+    const data = await serverRequest.post<ServerResponse<{ qrcodeurl: string; restarting?: boolean; }>>('/QQLogin/RefreshQRcode', {}, { timeout: 15000 });
     return data.data.data;
   }
 
@@ -330,6 +330,20 @@ export default class QQManager {
       '/NapCatConfig/SetConfig',
       config
     );
+  }
+
+  public static async getNativeConfig () {
+    const { data } = await serverRequest.get<ServerResponse<NativeConfigResponse>>('/NapCatConfig/GetNativeConfig');
+    return data.data;
+  }
+
+  public static async setNativeConfig (config: { native: Partial<NativeOptions> }) {
+    await serverRequest.post<ServerResponse<{ saved: boolean; requiresRestart: boolean }>>('/NapCatConfig/SetNativeConfig', config);
+  }
+
+  public static async getNativeStats () {
+    const { data } = await serverRequest.get<ServerResponse<NativeStats>>('/NapCatConfig/GetNativeStats');
+    return data.data;
   }
 
   // per-uin 配置（napcat_{uin}.json）

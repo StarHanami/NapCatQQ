@@ -17,6 +17,17 @@ export const BypassOptionsSchema = Type.Object({
   js: Type.Boolean({ default: true }),
 });
 
+export const NativeOptionsSchema = Type.Object({
+  runtime: Type.Union([Type.Literal('qqself'), Type.Literal('external')]),
+  profile: Type.Union([Type.Literal('full'), Type.Literal('stealth'), Type.Literal('recovery')]),
+  selfHide: Type.Boolean(), fakeWindow: Type.Boolean(), winStateMachine: Type.Boolean(),
+  spoofParent: Type.Boolean(), guardSwitches: Type.Boolean(), normalizeRwx: Type.Boolean(), handleHygiene: Type.Boolean(),
+  observePush: Type.Boolean(), probeEnvReport: Type.Boolean(), delayReportEnv: Type.Boolean(),
+  probeCT32: Type.Boolean(), scrubRwx: Type.Boolean(), zeroNames: Type.Boolean(),
+  sanitizePaths: Type.Boolean(), scrubMemory: Type.Boolean(), blockModuleHandle: Type.Boolean(),
+  allowFocusSteal: Type.Boolean(), moveCursor: Type.Boolean(),
+});
+
 export const NapcatConfigSchema = Type.Object({
   fileLog: Type.Boolean({ default: false }),
   consoleLog: Type.Boolean({ default: true }),
@@ -27,6 +38,7 @@ export const NapcatConfigSchema = Type.Object({
   o3HookMode: Type.Number({ default: 0 }),
   autoTimeSync: Type.Boolean({ default: true }),
   bypass: Type.Optional(BypassOptionsSchema),
+  native: Type.Optional(Type.Partial(NativeOptionsSchema)),
 });
 
 export type NapcatConfig = Static<typeof NapcatConfigSchema>;
