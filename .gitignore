@@ -22,3 +22,16 @@ guild1.db-wal
 guild1.db-shm
 packages/napcat-develop/config/.env
 .claude
+
+# 本地运行与诊断证据
+*.log
+*.dmp
+*.pkt
+*.qqxlog
+*.har
+*.trace
+core-trace.jsonl
+packet-journal.log
+login-packet-trace.jsonl
+detection-map.jsonl
+xlog-plaintext.log
