@@ -42,7 +42,7 @@ export class SendPokeBase extends OneBotAction<SendPokePayload, void> {
         chatType: is_group ? ChatType.KCHATTYPEGROUP : ChatType.KCHATTYPEC2C,
         peerUid: contactUid,
         guildId: '',
-      }, is_group ? peer_id : target_id, target_id);
+      }, target_id, is_group ? peer_id : target_id);
       if (Number(result?.result) !== 0) {
         throw new Error(`戳一戳失败：${result?.errMsg || '未知错误'} (result=${result?.result ?? 'undefined'})`);
       }

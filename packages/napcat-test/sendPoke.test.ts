@@ -63,8 +63,8 @@ describe('SendPoke', () => {
     expect(result.retcode).toBe(0);
     expect(sendNudge).toHaveBeenCalledWith(
       { chatType: 2, peerUid: '799915082', guildId: '' },
-      '799915082',
       '3763996463',
+      '799915082',
     );
   });
 
