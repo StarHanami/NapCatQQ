@@ -57,6 +57,26 @@ describe('macOS native loaders', () => {
   });
 });
 
+describe('NativePacketHandler callback contract', () => {
+  it('routes a native five-argument packet to onCmd with its sequence and payload', async () => {
+    let nativeCallback: ((type: 0 | 1, uin: string, cmd: string, seq: number, hex: string) => void) | undefined;
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    Object.defineProperty(process, 'arch', { value: 'x64' });
+    vi.spyOn(process, 'dlopen').mockImplementation((module) => {
+      Object.assign(module, { exports: { initHook: vi.fn().mockImplementation((_send, _recv, callback) => {
+        nativeCallback = callback;
+        return 'success';
+      }) } });
+    });
+    const handler = new NativePacketHandler({ logger });
+    expect(await handler.init('9.9.37-54395')).toBe(true);
+    const received = vi.fn();
+    handler.onCmd('Fixture.Command', received);
+    nativeCallback?.(1, '2330833294', 'Fixture.Command', 202, 'ff0080');
+    expect(received).toHaveBeenCalledWith({ type: 1, uin: '2330833294', cmd: 'Fixture.Command', seq: 202, hex_data: 'ff0080' });
+  });
+});
+
 describe('NativePacketClient', () => {
   function fixture () {
     const send = vi.fn();
