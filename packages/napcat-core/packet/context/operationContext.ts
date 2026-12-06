@@ -34,7 +34,8 @@ export class PacketOperationContext {
 
   async SendPoke (is_group: boolean, peer: number, target?: number) {
     const req = trans.SendPoke.build(is_group, peer, target ?? peer);
-    await this.context.client.sendOidbPacket(req);
+    const resp = await this.context.client.sendOidbPacket(req, true);
+    trans.SendPoke.parse(resp);
   }
 
   async SetGroupTodo (groupUin: number, msgSeq: string) {
