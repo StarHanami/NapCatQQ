@@ -12,6 +12,9 @@ export interface NodeIKernelMsgService {
 
   sendMsg (msgId: string, peer: Peer, msgElements: SendMessageElement[], map: Map<number, unknown>): Promise<GeneralCallResult>;
 
+  // Current NTQQ native nudge entry: Contact + decimal chatUin/targetUin strings.
+  sendNudge (peer: Peer, chatUin: string, targetUin: string): Promise<GeneralCallResult>;
+
   recallMsg (peer: Peer, msgIds: string[]): Promise<GeneralCallResult>;
 
   addKernelMsgImportToolListener (listener: unknown): string;

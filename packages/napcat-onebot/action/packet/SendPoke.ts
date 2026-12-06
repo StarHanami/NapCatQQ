@@ -1,6 +1,7 @@
+import { OneBotAction } from '@/napcat-onebot/action/OneBotAction';
 import { ActionName } from '@/napcat-onebot/action/router';
-import { PacketSendAvailableDepends } from '@/napcat-onebot/action/packet/GetPacketStatus';
 import { Static, Type } from '@sinclair/typebox';
+import { ChatType } from 'napcat-core';
 
 import { PacketActionsExamples } from '../example/PacketActionsExamples';
 
@@ -11,7 +12,7 @@ export const SendPokePayloadSchema = Type.Object({
 });
 
 export type SendPokePayload = Static<typeof SendPokePayloadSchema>;
-export class SendPokeBase extends PacketSendAvailableDepends<SendPokePayload, void> {
+export class SendPokeBase extends OneBotAction<SendPokePayload, void> {
   override payloadSchema = SendPokePayloadSchema;
   override returnSchema = Type.Null();
   override actionSummary = '发送戳一戳';
@@ -30,6 +31,27 @@ export class SendPokeBase extends PacketSendAvailableDepends<SendPokePayload, vo
       throw new Error('请检查参数，缺少 user_id 或 group_id');
     }
 
+    const msgService = this.core.context.session.getMsgService();
+    if (typeof msgService.sendNudge === 'function') {
+      let contactUid = peer_id;
+      if (!is_group) {
+        contactUid = await this.core.apis.UserApi.getUidByUinV2(peer_id) ?? '';
+        if (!contactUid) throw new Error('戳一戳失败：未能解析目标 UID');
+      }
+      const result = await msgService.sendNudge({
+        chatType: is_group ? ChatType.KCHATTYPEGROUP : ChatType.KCHATTYPEC2C,
+        peerUid: contactUid,
+        guildId: '',
+      }, is_group ? peer_id : target_id, target_id);
+      if (Number(result?.result) !== 0) {
+        throw new Error(`戳一戳失败：${result?.errMsg || '未知错误'} (result=${result?.result ?? 'undefined'})`);
+      }
+      return;
+    }
+
+    if (!this.core.apis.PacketApi.available) {
+      throw new Error('当前 NTQQ 不支持 sendNudge，且 packetBackend 不可用');
+    }
     await this.core.apis.PacketApi.pkt.operation.SendPoke(is_group, +peer_id, +target_id);
   }
 }
