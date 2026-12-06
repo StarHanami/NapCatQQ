@@ -528,15 +528,15 @@ async function handleLoginInner (context: { isLogined: boolean; loginFlowInitial
         .join('\n')
         }`);
     }
+    // 恢复原始顺序：未登录时先请求二维码，再处理 WebUI 自动登录配置。
+    // 历史记录不代表已尝试登录，自动登录配置也不能阻塞取码。
+    if (!context.isLogined && !WebUiDataRuntime.getQQLoginStatus()) {
+      loginService.getQRCodePicture();
+    }
     try {
-      // 自动快速/密码登录结束后，以实际登录状态决定是否需要二维码。
-      // 历史记录本身不代表已经尝试过登录，不能据此跳过二维码请求。
       await WebUiDataRuntime.runWebUiConfigQuickFunction();
     } catch (error) {
       logger.logError('WebUi 快速登录失败 执行失败', error);
-    }
-    if (!context.isLogined && !WebUiDataRuntime.getQQLoginStatus()) {
-      loginService.getQRCodePicture();
     }
   }
 
