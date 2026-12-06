@@ -528,20 +528,14 @@ async function handleLoginInner (context: { isLogined: boolean; loginFlowInitial
         .join('\n')
         }`);
     }
-    let hasAttemptedFallback = false;
     try {
-      // 检查是否配置了自动登录账号，并尝试 WebUi 快速/密码回退登录。
-      // 这可以避免在已经有自动登录配置的情况下过早输出二维码。
-      const quickLoginList = WebUiDataRuntime.getQQQuickLoginList() || [];
-      const hasAutoLogin = process.env['NAPCAT_QUICK_ACCOUNT'] || (quickLoginList.length > 0); // 假如有历史登录列表
-      if (hasAutoLogin || process.env['NAPCAT_QUICK_PASSWORD'] || process.env['NAPCAT_QUICK_PASSWORD_MD5']) {
-        hasAttemptedFallback = true;
-      }
+      // 自动快速/密码登录结束后，以实际登录状态决定是否需要二维码。
+      // 历史记录本身不代表已经尝试过登录，不能据此跳过二维码请求。
       await WebUiDataRuntime.runWebUiConfigQuickFunction();
     } catch (error) {
       logger.logError('WebUi 快速登录失败 执行失败', error);
     }
-    if (!hasAttemptedFallback && !context.isLogined) {
+    if (!context.isLogined && !WebUiDataRuntime.getQQLoginStatus()) {
       loginService.getQRCodePicture();
     }
   }
