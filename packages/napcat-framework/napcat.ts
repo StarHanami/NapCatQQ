@@ -62,7 +62,8 @@ export async function NCoreInitFramework (
   // nativePacketHandler.onAll((packet) => {
   //     console.log('[Packet]', packet.uin, packet.cmd, packet.hex_data);
   // });
-  await nativePacketHandler.init(basicInfoWrapper.getFullQQVersion(), napcatConfig.o3HookMode === 1);
+  const nativePacketReady = await nativePacketHandler.init(basicInfoWrapper.getFullQQVersion(), napcatConfig.o3HookMode === 1);
+  if (!nativePacketReady) logger.logError('[NapCat] NativePacketHandler 初始化失败；请检查 QQ 版本偏移与 native 模块日志。');
   // 在 init 之后注册监听器
 
   // 登录前监听 OidbSvcTrpcTcp.0xcde_2 数据包，获取数据库 passphrase

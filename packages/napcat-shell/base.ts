@@ -645,7 +645,8 @@ export async function NCoreInitShell () {
   const wrapper = loadQQWrapper(basicInfoWrapper.QQMainPath, basicInfoWrapper.getFullQQVersion());
   // wrapper.node 加载后再初始化 hook，按 schema 读取配置
   const napcatConfig = loadNapcatConfig(pathWrapper.configPath);
-  await nativePacketHandler.init(basicInfoWrapper.getFullQQVersion(), napcatConfig.o3HookMode === 1);
+  const nativePacketReady = await nativePacketHandler.init(basicInfoWrapper.getFullQQVersion(), napcatConfig.o3HookMode === 1);
+  if (!nativePacketReady) logger.logError('[NapCat] NativePacketHandler 初始化失败；请检查 QQ 版本偏移与 native 模块日志。');
 
   // 登录前监听 OidbSvcTrpcTcp.0xcde_2 数据包，获取数据库 passphrase
   let dbPassphrase: string | undefined;
